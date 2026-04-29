@@ -1,0 +1,416 @@
+openapi: "3.0.0"
+info:
+  description: 
+  version: 1.0.0
+  title: "Identity Provider API"
+  contact:
+    name: Aliaksandr Tsaruk
+    email: tsrk.alexandr@gmail.com
+
+servers:
+  - url: http://localhost:8080/api/v1
+    description: development server
+
+security: [ ]
+
+paths:
+  /projects:
+    get:
+      summary: Find projects
+      operationId: findProjects
+      parameters:
+        - $ref: '#/components/parameters/Name'
+        - $ref: '#/components/parameters/MinScore'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/Size'
+        - $ref: '#/components/parameters/Sort'
+      tags:
+        - Project
+      responses:
+        200:
+          description: Projects filtering results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Projects'
+        400:
+          $ref: '#/components/responses/400'
+        500:
+          $ref: '#/components/responses/500'
+    post:
+      summary: Add new project
+      operationId: addProject
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddProjectRequest'
+      tags:
+        - Project
+      responses:
+        200:
+          description: Created project
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        400:
+          $ref: '#/components/responses/400'
+        500:
+          $ref: '#/components/responses/500'
+
+  /projects/{id}:
+    get:
+      summary: Get Project
+      operationId: getProject
+      parameters:
+        - $ref: '#/components/parameters/ID'
+      tags:
+        - Project
+      responses:
+        200:
+          description: Project
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        400:
+          $ref: '#/components/responses/400'
+        500:
+          $ref: '#/components/responses/500'
+    delete:
+      summary: Delete project
+      operationId: deleteProject
+      parameters:
+        - $ref: '#/components/parameters/ID'
+      tags:
+        - Project
+      responses:
+        200:
+          description: Project delete successfully 
+        500:
+          $ref: '#/components/responses/500'
+    put:
+      summary: Update Project
+      operationId: updateProject
+      parameters:
+        - $ref: '#/components/parameters/ID'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProjectRequest'
+      tags:
+        - Project
+      responses:
+        200:
+          description: Updated Project
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        400:
+          $ref: '#/components/responses/400'
+        500:
+          $ref: '#/components/responses/500'
+
+  /projects/{id}/sync:
+    post:
+      summary: Sync Project
+      operationId: syncProject
+      parameters:
+        - $ref: '#/components/parameters/ID'
+      tags:
+        - Project
+      responses:
+        200:
+          description: Updated project
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        400:
+          $ref: '#/components/responses/400'
+        500:
+          $ref: '#/components/responses/500'
+
+  /projects/{id}/dependencies:
+    get:
+      summary: Find project dependencies
+      operationId: findDependencies
+      parameters:
+        - $ref: '#/components/parameters/ID'
+        - $ref: '#/components/parameters/Name'
+        - $ref: '#/components/parameters/MinScore'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/Size'
+        - $ref: '#/components/parameters/Sort'
+      tags:
+        - Project
+      responses:
+        200:
+          description: Updated project
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dependencies'
+        400:
+          $ref: '#/components/responses/400'
+        500:
+          $ref: '#/components/responses/500'
+
+components:
+  parameters:
+    ID:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        x-go-type: uint 
+        example: 42
+        minimum: 1
+
+    Name:
+      name: name
+      in: query
+      description: Filter by name 
+      schema:
+        type: string
+        example: axios
+
+    MinScore:
+      name: minScore
+      in: query
+      description: Filter by min score 
+      schema:
+        type: number
+        example: 2.1
+        format: float
+        x-go-type: float32
+        minimum: 0
+        maximum: 10
+        default: 0
+
+    From:
+      name: from
+      in: query
+      description: Index of first element for pagination
+      schema:
+        type: integer
+        example: 5
+        format: int64
+        x-go-type: uint64 
+        minimum: 0
+        default: 0
+
+    Size:
+      name: size
+      in: query
+      description: Amount of elements on the page
+      schema:
+        type: integer
+        example: 5
+        format: int64
+        x-go-type: uint64 
+        minimum: 0
+        maximum: 100
+        default: 10
+
+    Sort:
+      name: sort
+      in: query
+      description: Fields to sort by and corresponding order. "asc" stands for ascending, "desc" - descending. |
+        In case of field name duplicated with different sort order, resulting order cannot be determined
+      schema:
+        type: string
+        example: [ "Name:asc", "Score:desc" ]
+        minLength: 5
+
+  responses:
+    200:
+      description: Successful operation
+    302:
+      description: Redirect to page
+      headers:
+        Location:
+          description: URI to redirect to
+          required: true
+          schema:
+            type: string
+    400:
+      description: Bad request. Operation failed due to incorrect request data
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrResponse'
+    404:
+      description: Not found. Desired entity not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrResponse'
+    500:
+      description: Internal server error. Operation failed because of internal server error, |
+        like broken database or service connection
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrResponse'
+
+  schemas:
+    Project:
+      type: object
+      properties:
+        ID:
+          description: Unique identifier of the project in internal db
+          type: integer
+          format: uint
+          example: 44
+        ExternalID:
+          description: Unique identifier of the project in external system |
+             correspond to project ID in deps.dev
+          type: string
+        Name:
+          description: Project name
+          type: string
+        Version:
+          description: Project version
+          type: string
+        System:
+          description: Project system
+          type: string
+        Score:
+          description: OpenSSFScore
+          type: number
+          format: float
+          x-go-type: float32
+        DependenciesCount:
+          type: integer
+          format: uint
+          example: 44
+        LastUpdatedAt:
+          description: Timestamp when score was updated (timestamp from deps.dev)
+          type: integer
+          format: int64
+          example: 1638866988
+        LastSyncAt:
+          description: Timestamp of most last sync with deps dev
+          type: integer
+          format: int64
+          example: 1638866988
+
+    Projects:
+      description: Group of projects
+      type: object
+      properties:
+        Count:
+          description: Total count of entities corresponding to filter
+          type: integer
+          format: int64
+          example: 42
+        Data:
+          description: All or some (when using pagination) entities from filter results
+          type: array
+          items:
+            $ref: '#/components/schemas/Project'
+
+    Dependency:
+      type: object
+      properties:
+        ID:
+          description: Unique identifier of the dependency in internal db
+          type: integer
+          format: uint
+          example: 44
+        Name:
+          description: Dependency name
+          type: string
+        Version:
+          description: Dependency version
+          type: string
+        System:
+          description:   system
+          type: string
+        Score:
+          description: OpenSSFScore
+          type: number
+          format: float
+          x-go-type: float32
+        LastUpdatedAt:
+          description: Timestamp when score was updated (timestamp from deps.dev)
+          type: integer
+          format: int64
+          example: 1638866988
+
+    Dependencies:
+      description: Group of dependencies
+      type: object
+      properties:
+        Count:
+          description: Total count of entities corresponding to filter
+          type: integer
+          format: int64
+          example: 42
+        Data:
+          description: All or some (when using pagination) entities from filter results
+          type: array
+          items:
+            $ref: '#/components/schemas/Dependency'
+
+    UpdateProjectRequest:
+      description: Update project request
+      type: object
+      required:
+        - Name
+        - Version
+        - System
+      properties:
+        Name: 
+          description: Project name
+          type: string
+        Version:
+          description: Project version
+          type: string
+        System:
+          $ref: '#/components/schemas/ProjectSystem'
+
+    AddProjectRequest:
+      description: Add project request
+      type: object
+      required:
+        - Name
+        - Version
+        - System
+      properties:
+        Name: 
+          description: Project name
+          type: string
+        Version:
+          description: Project version
+          type: string
+        System:
+          $ref: '#/components/schemas/ProjectSystem'
+
+    ProjectSystem:
+      description: Project system
+      type: string
+      enum:
+        - go
+        - npm
+        - pypi
+        - maven
+        - cargo
+        - nuget
+      example: "npm"
+
+    ErrResponse:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+

@@ -1,0 +1,11 @@
+log_level: "debug"
+
+db:
+  file_name: "./etc/dependencies.db"
+
+rest:
+  port: 8080
+
+depsdev:
+  host_grpc: "api.deps.dev:443"
+  host_rest: "https://api.deps.dev/v3"
